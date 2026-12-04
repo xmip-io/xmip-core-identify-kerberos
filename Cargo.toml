@@ -3,7 +3,7 @@ name = "xmip-core-identify-kerberos"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/IlleNilsson/xmip-core-identify-kerberos"
+repository = "https://github.com/xmip-io/xmip-core-identify-kerberos"
 description = "Identify by kerberos: the ticket a Negotiate authorization offers, presented by the realm and service it is for because the client principal is sealed; a transport-layer claim, passed. A xmip-core-identify technology."
 publish.workspace = true
 
