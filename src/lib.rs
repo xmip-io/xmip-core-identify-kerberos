@@ -8,7 +8,7 @@
 //! a Kerberos AP-REQ — a service ticket the KDC sealed under the service's
 //! key, and an authenticator the client sealed under the session key inside
 //! it. This identifier unwraps the token, reads the AP-REQ, and presents a
-//! claim under [`xcore::mechanism::kerberos`], passed, with the whole token
+//! claim under [`identify::mechanism::kerberos`], passed, with the whole token
 //! riding on [`Presented::proof`] as `kerberos.ap-req` for
 //! `authenticate/kerberos` to open with the node's keytab.
 //!
@@ -76,7 +76,7 @@ pub struct Kerberos;
 
 impl TransportIdentifier for Kerberos {
     fn mechanism(&self) -> Mechanism {
-        xcore::mechanism::kerberos()
+        identify::mechanism::kerberos()
     }
 
     fn identify(&self, arrival: &StreamArrival<'_>) -> Result<Option<Presented>, IdentifyError> {
