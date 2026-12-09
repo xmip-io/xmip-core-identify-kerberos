@@ -1,4 +1,7 @@
 #![forbid(unsafe_code)]
+// A Party's bytes and text are read here: every offset, length and index is
+// checked and refused when it does not fit, never wrapped or a panic.
+#![warn(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 
 //! Identify by kerberos: the ticket a `Negotiate` authorization offers, read
 //! as far as it can be read and not verified.
@@ -91,8 +94,7 @@ impl TransportIdentifier for Kerberos {
             return Ok(None);
         };
 
-        let bytes = codec::base64::decode(token)
-            .map_err(|_| IdentifyError::new("the Negotiate token is not base64"))?;
+        let bytes = identify::decode_proof(token, "Negotiate token")?;
         let Some(request) = Ticket::from_negotiate(&bytes)? else {
             return Ok(None);
         };
