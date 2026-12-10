@@ -1,4 +1,7 @@
 #![forbid(unsafe_code)]
+// A Party's bytes and text are read here: every offset, length and index is
+// checked and refused when it does not fit, never wrapped or a panic.
+#![warn(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 
 //! Identify by kerberos: the ticket a `Negotiate` authorization offers, read
 //! as far as it can be read and not verified.
@@ -91,8 +94,7 @@ impl TransportIdentifier for Kerberos {
             return Ok(None);
         };
 
-        let bytes = codec::base64::decode(token)
-            .map_err(|_| IdentifyError::new("the Negotiate token is not base64"))?;
+        let bytes = identify::decode_proof(token, "Negotiate token")?;
         let Some(request) = Ticket::from_negotiate(&bytes)? else {
             return Ok(None);
         };
@@ -149,7 +151,10 @@ mod tests {
         let (token, facts) = negotiate_header();
         let arrival = StreamArrival::new(Arriving::Pushed, "https://xmip/in", &facts);
 
-        let claim = Kerberos.identify(&arrival).expect("read").expect("a claim");
+        let claim = Kerberos
+            .identify(&arrival)
+            .expect("the arrival should be read")
+            .expect("the arrival should carry a claim");
 
         assert_eq!(claim.mechanism.name(), "kerberos");
         assert_eq!(claim.value, "HTTP/xmip.example@EXAMPLE.COM");
@@ -176,7 +181,10 @@ mod tests {
         let (token, facts) = negotiate_header();
         let arrival = StreamArrival::new(Arriving::Pushed, "https://xmip/in", &facts);
 
-        let claim = Kerberos.identify(&arrival).expect("read").expect("a claim");
+        let claim = Kerberos
+            .identify(&arrival)
+            .expect("the arrival should be read")
+            .expect("the arrival should carry a claim");
 
         assert!(
             claim
@@ -193,7 +201,10 @@ mod tests {
         let facts = authorization(format!("Negotiate {token}"));
         let arrival = StreamArrival::new(Arriving::Pushed, "https://xmip/in", &facts);
 
-        Kerberos.identify(&arrival).expect("read").expect("a claim")
+        Kerberos
+            .identify(&arrival)
+            .expect("the arrival should be read")
+            .expect("the arrival should carry a claim")
     }
 
     #[test]
@@ -239,7 +250,12 @@ mod tests {
         ] {
             let arrival = StreamArrival::new(Arriving::Pushed, "https://xmip/in", &facts);
 
-            assert!(Kerberos.identify(&arrival).expect("read").is_none());
+            assert!(
+                Kerberos
+                    .identify(&arrival)
+                    .expect("the arrival should be read")
+                    .is_none()
+            );
         }
     }
 
@@ -247,14 +263,18 @@ mod tests {
     fn a_token_that_is_not_base64_or_not_a_ticket_is_an_error_naming_why() {
         let facts = authorization("Negotiate not*base64".to_string());
         let arrival = StreamArrival::new(Arriving::Pushed, "https://xmip/in", &facts);
-        let failure = Kerberos.identify(&arrival).expect_err("not base64");
+        let failure = Kerberos
+            .identify(&arrival)
+            .expect_err("a token that is not base64 should be refused");
         assert_eq!(failure.to_string(), "the Negotiate token is not base64");
 
         let mut cut = spnego_token(&kerberos_token());
         cut.truncate(60);
         let facts = authorization(format!("negotiate {}", codec::base64::encode(&cut)));
         let arrival = StreamArrival::new(Arriving::Pushed, "https://xmip/in", &facts);
-        let failure = Kerberos.identify(&arrival).expect_err("truncated");
+        let failure = Kerberos
+            .identify(&arrival)
+            .expect_err("a truncated token should be refused");
         assert!(
             failure
                 .to_string()
@@ -268,6 +288,11 @@ mod tests {
         let (_, facts) = negotiate_header();
         let arrival = StreamArrival::new(Arriving::Scheduled, "https://party/out", &facts);
 
-        assert!(Kerberos.identify(&arrival).expect("read").is_none());
+        assert!(
+            Kerberos
+                .identify(&arrival)
+                .expect("the arrival should be read")
+                .is_none()
+        );
     }
 }

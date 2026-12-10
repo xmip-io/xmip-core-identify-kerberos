@@ -18,7 +18,10 @@ identify = { workspace = true }
 # The names the transport writes on the arrival (context::property).
 context = { workspace = true }
 xcore = { workspace = true }
-# The estate's base 64 (RFC 4648), which the Negotiate token travels in.
+
+[dev-dependencies]
+# The estate's base 64 (RFC 4648), which a test's Negotiate token travels in;
+# the identifier decodes it through identify, which refuses it without its text.
 codec = { workspace = true }
 
 [lints]
